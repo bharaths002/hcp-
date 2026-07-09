@@ -1,0 +1,29 @@
+# --- Web framework ---
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.19
+
+# --- Settings / env ---
+pydantic==2.10.3
+pydantic-settings==2.6.1
+python-dotenv==1.0.1
+
+# --- Database (Postgres) ---
+sqlalchemy==2.0.36
+alembic==1.14.0
+asyncpg==0.30.0          # async driver used by the FastAPI app at runtime
+psycopg2-binary==2.9.10  # sync driver used by Alembic migrations
+
+# --- AI agent stack ---
+langgraph==0.2.60
+langchain-core==0.3.24
+langchain-groq==0.2.1
+groq==0.13.1
+
+langgraph-checkpoint-postgres==2.0.13
+psycopg[binary,pool]==3.2.3   # v3 driver required by the LangGraph Postgres checkpointer
+ 
+# --- Testing / dev ---
+httpx==0.28.1
+pytest==8.3.4
+pytest-asyncio==0.25.0
