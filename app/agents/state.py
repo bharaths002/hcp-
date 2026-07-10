@@ -45,3 +45,7 @@ class AgentState(TypedDict):
     # True once the agent has shown the rep a summary and is waiting on a yes/no
     # before actually calling log_interaction (avoids silently logging on a guess).
     awaiting_confirmation: bool
+
+    # Set by classify_intent_node each turn; drives conditional routing.
+    # One of: "provide_info", "confirm", "edit_request", "cancel", "other".
+    intent: str | None

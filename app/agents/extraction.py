@@ -100,4 +100,4 @@ async def extract_interaction_node(state: AgentState) -> dict:
         if value not in (None, "", [], {}):
             draft[key] = value
 
-    return {"draft": draft}
+    return {"draft": draft, "missing_fields": []}
