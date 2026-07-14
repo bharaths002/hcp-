@@ -24,6 +24,26 @@ class ChatResponse(BaseModel):
 
 # ---------- Structured-form path (no LLM — direct tool calls) ----------
 
+class SavedInteractionOut(BaseModel):
+    id: int
+    hcp_id: int
+    hcp_name: str
+    interaction_type: str
+    interaction_datetime: str
+    topics_discussed: str | None
+    materials_shared: list[dict]
+    samples_distributed: list[dict]
+    sentiment: str | None
+    outcomes: str | None
+    follow_up_actions: list[str]
+    ai_suggested_follow_ups: list[str]
+    source: str
+
+class HCPCreateRequest(BaseModel):
+    name: str
+    specialty: str | None = None
+    hospital_affiliation: str | None = None
+
 class InteractionCreateRequest(BaseModel):
     hcp_id: int
     rep_id: int | None = None

@@ -25,7 +25,7 @@ FIELD_LABELS = {
 }
 
 
-def _summarize_draft(draft: dict) -> str:
+def _summarize_draft(draft: dict, is_update: bool = False) -> str:
     lines = ["Here's what I've got — let me know if anything needs fixing:"]
     if draft.get("hcp_name_as_typed"):
         lines.append(f"- HCP: {draft['hcp_name_as_typed']}")
@@ -40,11 +40,14 @@ def _summarize_draft(draft: dict) -> str:
     if draft.get("materials_shared"):
         names = ", ".join(m.get("name", "?") for m in draft["materials_shared"])
         lines.append(f"- Materials shared: {names}")
+    if draft.get("samples_distributed"):
+        samples = ", ".join(f"{s.get('name', '?')} (x{s.get('quantity', '?')})" for s in draft["samples_distributed"])
+        lines.append(f"- Samples distributed: {samples}")    
     if draft.get("outcomes"):
         lines.append(f"- Outcomes: {draft['outcomes']}")
     if draft.get("follow_up_actions"):
         lines.append(f"- Follow-ups: {', '.join(draft['follow_up_actions'])}")
-    lines.append("\nShall I log this?")
+    lines.append("\nShall I save these updates?" if is_update else "\nShall I log this?")
     return "\n".join(lines)
 
 
@@ -64,10 +67,12 @@ async def ask_or_confirm_node(state: AgentState) -> dict:
         return {
             "messages": [AIMessage(content=question)],
             "awaiting_confirmation": False,
+            "awaiting_clarification": True,
         }
 
-    summary = _summarize_draft(draft)
+    summary = _summarize_draft(draft, is_update=state.get("interaction_id") is not None)
     return {
         "messages": [AIMessage(content=summary)],
         "awaiting_confirmation": True,
+        "awaiting_clarification": False,
     }

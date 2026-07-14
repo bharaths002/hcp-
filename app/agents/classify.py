@@ -60,17 +60,29 @@ async def classify_intent_node(state: AgentState) -> dict:
     rep_text = getattr(last_message, "content", None) or str(last_message)
     normalized = rep_text.strip().lower()
 
-    # Fast path: when we're waiting on a yes/no, a short affirmative/negative
-    # reply is extremely common and unambiguous — skip the LLM call entirely
-    # rather than relying on it to follow a nuanced JSON-only instruction.
     if state.get("awaiting_confirmation"):
         if any(word in normalized for word in AFFIRMATIVE_WORDS) and len(normalized) < 40:
             return {"intent": "confirm"}
         if any(word in normalized for word in NEGATIVE_WORDS) and len(normalized) < 40:
             return {"intent": "cancel"}
+
+    # We just asked a clarifying question (missing HCP/type/datetime) — almost
+    # any reply here is an attempt to answer it, even a bare word like "today"
+    # or a date. These are too short/ambiguous for the LLM to reliably read as
+    # provide_info out of context, so skip the LLM and assume that's what it
+    # is, unless it's clearly a cancel.
+    elif state.get("awaiting_clarification"):
+        if any(word in normalized for word in NEGATIVE_WORDS) and len(normalized) < 40:
+            return {"intent": "cancel"}
+        return {"intent": "provide_info"}
+
+    # Once something is already logged this session (and we're not mid-way
+    # through confirming a fresh draft), a "change X" style message almost
+    # always means "edit the thing I just logged" — the LLM was not
+    # reliably picking this rule out of the prompt on its own.
     elif state.get("interaction_id") is not None:
         if any(word in normalized for word in EDIT_TRIGGER_WORDS):
-            return {"intent": "edit_request"}    
+            return {"intent": "edit_request"}
 
     system_prompt = CLASSIFY_SYSTEM_PROMPT.format(
         awaiting_confirmation=state.get("awaiting_confirmation", False),
@@ -83,13 +95,16 @@ async def classify_intent_node(state: AgentState) -> dict:
             SystemMessage(content=system_prompt),
             HumanMessage(content=rep_text),
         ])
+        # gemma2-9b-it doesn't always return PURE JSON despite instructions —
+        # pull out the first {...} substring rather than requiring the whole
+        # response to be valid JSON on its own.
         match = re.search(r"\{[^{}]*\}", response.content)
         if not match:
             raise ValueError(f"No JSON object found in response: {response.content!r}")
         intent = json.loads(match.group(0)).get("intent", "provide_info")
         if intent not in ("provide_info", "confirm", "edit_request", "cancel", "other"):
             intent = "provide_info"
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001 — default to the safest assumption on any failure
         intent = "provide_info"
 
     return {"intent": intent}

@@ -33,6 +33,7 @@ async def chat(request: Request, body: ChatRequest) -> ChatResponse:
             "interaction_id": None,
             "missing_fields": [],
             "awaiting_confirmation": False,
+            "awaiting_clarification": False,
             "intent": None,
         }
 

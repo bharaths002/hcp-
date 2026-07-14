@@ -34,7 +34,7 @@ async def edit_flow_node(state: AgentState) -> dict:
 
     last_message = state["messages"][-1]
     rep_text = getattr(last_message, "content", None) or str(last_message)
-    messages = _build_messages(rep_text)
+    messages = _build_messages(rep_text, current_draft=state["draft"])
 
     parsed = None
     for llm in (get_primary_llm(), get_fallback_llm()):
@@ -57,7 +57,16 @@ async def edit_flow_node(state: AgentState) -> dict:
 
     if result["success"]:
         changed = ", ".join(edit_kwargs.keys())
-        return {"messages": [AIMessage(content=f"Updated interaction #{interaction_id} ({changed}).")]}
+        # Keep the in-memory draft in sync with what was actually persisted —
+        # without this, the chat's own confirmation summary AND the frontend
+        # form (which reads state["draft"], not the DB row) would keep
+        # showing stale pre-edit values even though the database is correct.
+        draft = dict(state["draft"])
+        draft.update(edit_kwargs)
+        return {
+            "draft": draft,
+            "messages": [AIMessage(content=f"Updated interaction #{interaction_id} ({changed}).")],
+        }
     else:
         return {"messages": [AIMessage(content=f"Couldn't apply that edit: {result['error']}")]}
 

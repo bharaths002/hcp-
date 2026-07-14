@@ -41,18 +41,53 @@ EXTRACTION_SCHEMA_HINT = (
 )
 
 
-def _build_messages(rep_text: str) -> list:
+def _build_messages(rep_text: str, current_draft: dict | None = None) -> list:
     now_iso = datetime.now(timezone.utc).isoformat()
+
+    draft_context = ""
+    if current_draft:
+        # ai_suggested_follow_ups is excluded deliberately — it's what the AI
+        # itself proposed after a previous log, not something the rep said.
+        # Including it here caused the model to confuse "the AI's own
+        # suggestions" with "what the rep is asking to add now" and copy the
+        # whole suggested list into follow_up_actions instead of parsing the
+        # specific request.
+        known = {
+            k: v for k, v in current_draft.items()
+            if v not in (None, "", [], {}) and k != "ai_suggested_follow_ups"
+        }
+        if known:
+            draft_context = (
+                "\n\nHere is what's already been captured in this interaction so far "
+                f"(as JSON): {json.dumps(known)}\n"
+                "If this new message only refines ONE piece of that — for example "
+                "giving just a time ('around 9am') when a date is already known above, "
+                "or just a date when a time is already known — COMBINE it with the "
+                "already-known value to produce one complete corrected "
+                "interaction_datetime, rather than leaving interaction_datetime null "
+                "or treating it as a follow-up action/other field."
+            )
+
     system = SystemMessage(content=(
         "You are a data-extraction assistant for a pharmaceutical CRM. A field "
         "sales rep describes a Healthcare Professional (HCP) interaction in free "
         "text and you extract structured fields from it.\n\n"
         f"The current date/time is {now_iso} (UTC). Resolve any relative dates "
         "or times ('today', 'tomorrow', 'yesterday', 'this morning') to absolute "
-        "ISO 8601 datetimes using this as the reference point.\n\n"
+        "ISO 8601 datetimes using this as the reference point."
+        f"{draft_context}\n\n"
         "Extract ONLY fields you are confident about from the text. If something "
         "isn't mentioned, leave it null or an empty list — never guess or invent "
         "a value that isn't supported by the text.\n\n"
+        "'attendees' means OTHER people present besides the HCP being visited and "
+        "the rep themselves (e.g. a nurse, a colleague) — never include the HCP's "
+        "own name in attendees, even if their name appears in the text.\n\n"
+        "If the message is ONLY adding a follow-up action, a material, or a "
+        "sample — and does NOT explicitly restate or correct the HCP, "
+        "interaction type, date/time, or sentiment — leave those four fields "
+        "null so previously-confirmed values are preserved. Only set "
+        "interaction_type/sentiment/interaction_datetime/hcp_name_as_typed when "
+        "the message clearly and explicitly describes or corrects them.\n\n"
         "Respond with ONLY a single raw JSON object — no markdown code fences, "
         f"no commentary, matching exactly this shape:\n{EXTRACTION_SCHEMA_HINT}"
     ))
@@ -73,7 +108,7 @@ async def extract_interaction_node(state: AgentState) -> dict:
     last_message = state["messages"][-1]
     rep_text = getattr(last_message, "content", None) or str(last_message)
 
-    messages = _build_messages(rep_text)
+    messages = _build_messages(rep_text, current_draft=state["draft"])
 
     parsed: dict | None = None
     last_error: str | None = None
@@ -100,4 +135,8 @@ async def extract_interaction_node(state: AgentState) -> dict:
         if value not in (None, "", [], {}):
             draft[key] = value
 
+    # Fresh start for this turn's issue-tracking — resolve_hcp (next node)
+    # appends any NEW issues on top of this. Without clearing here, a stale
+    # "HCP not found" from an earlier turn would still show up in
+    # ask_or_confirm's checks even after this turn successfully resolved it.
     return {"draft": draft, "missing_fields": []}

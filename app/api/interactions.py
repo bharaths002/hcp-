@@ -9,14 +9,20 @@ since the rep already picked exact values from dropdowns/fields.
 from app.agents.tools.hcp_tools import find_hcp
 from app.agents.tools.interaction_tools import edit_interaction, get_interaction_history, log_interaction
 from app.api.schemas import (
+    HCPCreateRequest,
     HCPMatch,
     InteractionActionResponse,
     InteractionCreateRequest,
     InteractionHistoryItem,
     InteractionUpdateRequest,
+    SavedInteractionOut,
 )
 from app.core.config import settings
+from app.core.database import AsyncSessionLocal
+from app.models import HCP as HCPModel
+from app.models import Interaction
 from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import select
 
 router = APIRouter(tags=["interactions"])
 
@@ -26,6 +32,45 @@ async def search_hcps(q: str = Query(..., min_length=1)) -> list[HCPMatch]:
     matches = await find_hcp.ainvoke({"name_query": q})
     return [HCPMatch(**m) for m in matches]
 
+@router.post("/hcps", response_model=HCPMatch)
+async def create_hcp(body: HCPCreateRequest) -> HCPMatch:
+    async with AsyncSessionLocal() as session:
+        hcp = HCPModel(name=body.name, specialty=body.specialty, hospital_affiliation=body.hospital_affiliation)
+        session.add(hcp)
+        await session.commit()
+        await session.refresh(hcp)
+        return HCPMatch(
+            id=hcp.id, name=hcp.name, specialty=hcp.specialty, hospital_affiliation=hcp.hospital_affiliation
+        )
+
+@router.get("/interactions", response_model=list[SavedInteractionOut])
+async def list_interactions(limit: int = Query(50, ge=1, le=200)) -> list[SavedInteractionOut]:
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(
+            select(Interaction, HCPModel.name)
+            .join(HCPModel, Interaction.hcp_id == HCPModel.id)
+            .order_by(Interaction.interaction_datetime.desc())
+            .limit(limit)
+        )
+        rows = result.all()
+        return [
+            SavedInteractionOut(
+                id=i.id,
+                hcp_id=i.hcp_id,
+                hcp_name=hcp_name,
+                interaction_type=i.interaction_type.value,
+                interaction_datetime=i.interaction_datetime.isoformat(),
+                topics_discussed=i.topics_discussed,
+                materials_shared=i.materials_shared,
+                samples_distributed=i.samples_distributed,
+                sentiment=i.sentiment.value if i.sentiment else None,
+                outcomes=i.outcomes,
+                follow_up_actions=i.follow_up_actions,
+                ai_suggested_follow_ups=i.ai_suggested_follow_ups,
+                source=i.source.value,
+            )
+            for i, hcp_name in rows
+        ]
 
 @router.post("/interactions", response_model=InteractionActionResponse)
 async def create_interaction(body: InteractionCreateRequest) -> InteractionActionResponse:

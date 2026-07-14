@@ -49,3 +49,8 @@ class AgentState(TypedDict):
     # Set by classify_intent_node each turn; drives conditional routing.
     # One of: "provide_info", "confirm", "edit_request", "cancel", "other".
     intent: str | None
+
+    # True when ask_or_confirm_node just asked a clarifying question (missing
+    # HCP/type/datetime) and is waiting on an answer — distinct from
+    # awaiting_confirmation (which means a full summary was shown instead).
+    awaiting_clarification: bool

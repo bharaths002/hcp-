@@ -22,7 +22,7 @@ from app.agents.followup_node import suggest_followups_node
 from app.agents.misc_nodes import cancel_node, edit_flow_node, other_node
 from app.agents.state import AgentState
 from app.agents.tools.hcp_tools import find_hcp
-from app.agents.tools.interaction_tools import log_interaction
+from app.agents.tools.interaction_tools import edit_interaction, log_interaction
 from langgraph.graph import END, StateGraph
 
 
@@ -57,6 +57,30 @@ async def log_interaction_node(state: AgentState) -> dict:
     if not draft.get("hcp_id"):
         missing = list(state.get("missing_fields", []))
         missing.append("cannot_log: hcp_id unresolved")
+        return {"missing_fields": missing}
+
+    existing_id = state.get("interaction_id")
+
+    if existing_id:
+        # Already logged once this session — a further "confirm" here means
+        # the rep refined the draft afterward (added a material, a follow-up,
+        # etc.), so patch that SAME record instead of creating a duplicate row.
+        result = await edit_interaction.ainvoke({
+            "interaction_id": existing_id,
+            "interaction_type": draft.get("interaction_type"),
+            "interaction_datetime": draft.get("interaction_datetime"),
+            "topics_discussed": draft.get("topics_discussed"),
+            "attendees": draft.get("attendees"),
+            "materials_shared": draft.get("materials_shared"),
+            "samples_distributed": draft.get("samples_distributed"),
+            "sentiment": draft.get("sentiment"),
+            "outcomes": draft.get("outcomes"),
+            "follow_up_actions": draft.get("follow_up_actions"),
+        })
+        if result["success"]:
+            return {"interaction_id": result["interaction_id"]}
+        missing = list(state.get("missing_fields", []))
+        missing.append(f"log_failed: {result['error']}")
         return {"missing_fields": missing}
 
     result = await log_interaction.ainvoke({
