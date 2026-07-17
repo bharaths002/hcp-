@@ -11,8 +11,8 @@ class Settings(BaseSettings):
 
     # --- Groq LLM ---
     GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "gemma2-9b-it"
-    GROQ_FALLBACK_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_MODEL: str = "openai/gpt-oss-20b"
+    GROQ_FALLBACK_MODEL: str = "openai/gpt-oss-120b"
 
     # --- Mock single rep (no auth in this scope) ---
     MOCK_REP_ID: int = 1
