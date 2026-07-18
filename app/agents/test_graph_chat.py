@@ -1,13 +1,3 @@
-"""
-Full pipeline smoke test: rep types free text -> LLM extracts structured
-fields -> HCP resolved -> logged to DB. This is the first test that actually
-calls Groq, so it needs GROQ_API_KEY set in your .env.
-
-Run with:  python -m app.agents.test_graph_chat
-
-Expects the seeded data from `python -m app.core.seed` to exist
-(specifically "Dr. Anitha Sharma" and mock rep id=1).
-"""
 import asyncio
 
 from langchain_core.messages import HumanMessage

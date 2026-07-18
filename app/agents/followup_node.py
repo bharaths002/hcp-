@@ -1,10 +1,4 @@
-"""
-Runs immediately after a successful log_interaction. Calls suggest_follow_ups
-with a short summary of what was just logged, stores the suggestions on the
-draft (ai_suggested_follow_ups — kept separate from the rep's own
-follow_up_actions, per the Interaction model's design), and tells the rep
-what was logged plus the suggestions.
-"""
+
 from langchain_core.messages import AIMessage
 
 from app.agents.state import AgentState

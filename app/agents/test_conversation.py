@@ -1,19 +1,3 @@
-"""
-Full multi-turn conversation smoke test — this is the first test that
-exercises the Postgres checkpointer for real, since state must persist
-across separate graph.ainvoke() calls (simulating separate HTTP requests
-against the same chat session).
-
-Run with:  python -m app.agents.test_conversation
-
-Expects seeded data ("Dr. Rakesh Iyer" among the seeded HCPs, mock rep id=1).
-
-Turn-by-turn:
-  1. Deliberately vague message (no HCP named) -> expect a clarifying question.
-  2. Supplies the missing HCP name -> expect a confirmation summary.
-  3. Confirms -> expect it to actually log + suggest follow-ups.
-  4. Requests an edit on what was just logged -> expect the edit to apply.
-"""
 import asyncio
 
 from langchain_core.messages import HumanMessage

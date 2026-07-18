@@ -1,13 +1,3 @@
-"""
-LangGraph state for the HCP interaction-logging agent.
-
-Design note: `draft` mirrors the Interaction model's loggable fields. It gets
-progressively filled as the rep chats, is shown live in the structured form
-(frontend reads this via the API), and only becomes a real `Interaction` row
-once `log_interaction` is invoked with a complete-enough draft. `interaction_id`
-is set once persisted — its presence is what `edit_interaction` uses to know
-it's patching an existing row rather than needing a fresh log.
-"""
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph.message import add_messages
@@ -15,9 +5,9 @@ from langgraph.graph.message import add_messages
 
 class InteractionDraft(TypedDict, total=False):
     hcp_id: int | None
-    hcp_name_as_typed: str | None       # raw name before resolution, kept for disambiguation prompts
+    hcp_name_as_typed: str | None     
     interaction_type: str | None
-    interaction_datetime: str | None    # ISO string; parsed/validated before persistence
+    interaction_datetime: str | None    
     attendees: list[str]
     topics_discussed: str | None
     materials_shared: list[dict[str, Any]]

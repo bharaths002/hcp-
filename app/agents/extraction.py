@@ -1,23 +1,4 @@
-"""
-Turns free-text rep input ("Met Dr. Sharma today, discussed OncoBoost,
-she seemed positive") into structured draft fields.
 
-Design choices:
-- Raw JSON prompting instead of with_structured_output/tool-calling: Groq's
-  gemma2-9b-it support for native tool-calling isn't reliable enough to bet
-  the core extraction path on it, so we prompt for strict JSON and validate
-  with Pydantic ourselves — more portable across Groq models.
-- Current datetime is injected into the prompt so the LLM resolves
-  "today"/"tomorrow" to absolute ISO datetimes itself — log_interaction's
-  dateutil parser deliberately does NOT understand relative words (see
-  interaction_tools.py), so this resolution has to happen here.
-- Merge, not overwrite: a field the LLM returns null for leaves the existing
-  draft value untouched. This matters for edit_interaction later — a rep
-  saying "actually make the sentiment positive" shouldn't wipe out
-  topics_discussed just because that message didn't mention it.
-- Falls back to the 70B model once on any parse/validation failure before
-  giving up, rather than silently returning a bad partial draft.
-"""
 import json
 from datetime import datetime, timezone
 

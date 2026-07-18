@@ -1,18 +1,3 @@
-"""
-edit_flow_node handles "actually change X" requests against an ALREADY
-LOGGED interaction from this session. It re-uses the same extraction prompt
-logic as the initial logging flow, but applies whatever it extracts directly
-to the existing interaction via edit_interaction, rather than merging into
-the in-progress draft (a rep saying "change sentiment to positive" while
-editing shouldn't retroactively alter an unrelated field in a NEW draft
-they might be starting next).
-
-Limitation flagged deliberately: this only works when interaction_id is
-already known from earlier in the SAME session (state["interaction_id"]).
-Cross-session edits ("edit yesterday's meeting with Dr. Sharma" in a fresh
-chat) need get_interaction_history to resolve the id first — noted as a
-follow-up enhancement, not built here to keep this stage's scope contained.
-"""
 from langchain_core.messages import AIMessage
 
 from app.agents.extraction import _build_messages, _parse_json_response
@@ -57,10 +42,6 @@ async def edit_flow_node(state: AgentState) -> dict:
 
     if result["success"]:
         changed = ", ".join(edit_kwargs.keys())
-        # Keep the in-memory draft in sync with what was actually persisted —
-        # without this, the chat's own confirmation summary AND the frontend
-        # form (which reads state["draft"], not the DB row) would keep
-        # showing stale pre-edit values even though the database is correct.
         draft = dict(state["draft"])
         draft.update(edit_kwargs)
         return {

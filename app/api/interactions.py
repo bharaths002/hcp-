@@ -1,11 +1,3 @@
-"""
-The structured-form path: when the rep fills out the visible form fields
-directly instead of chatting, these routes call the same underlying tools
-(log_interaction, edit_interaction, get_interaction_history, find_hcp)
-directly — completely bypassing the LLM/graph. This is the "reporting"
-path you described: same data, same validation, just no NLU step needed
-since the rep already picked exact values from dropdowns/fields.
-"""
 from app.agents.tools.hcp_tools import find_hcp
 from app.agents.tools.interaction_tools import edit_interaction, get_interaction_history, log_interaction
 from app.api.schemas import (

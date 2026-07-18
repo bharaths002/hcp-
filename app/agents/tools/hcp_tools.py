@@ -1,10 +1,4 @@
-"""
-Tool 1 of 5: find_hcp — resolves free-typed HCP names (e.g. "Dr. Smith")
-against the `hcps` table. Returns multiple matches when the name is ambiguous
-(e.g. two "Dr. Smith"s) so the agent can ask the rep to disambiguate instead
-of silently guessing wrong — a wrong HCP on a logged interaction is a real
-data-integrity problem for a CRM, not a cosmetic issue.
-"""
+
 from langchain_core.tools import tool
 from sqlalchemy import select
 

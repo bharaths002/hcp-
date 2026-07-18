@@ -1,10 +1,3 @@
-"""
-The conversational path: the rep's chat panel POSTs here on every message.
-The graph (with its Postgres checkpointer) handles all multi-turn state —
-this route is a thin wrapper that just figures out whether a thread_id is
-brand new (needs full initial state) or continuing (checkpointer already
-has it), invokes the graph, and shapes the response for the frontend.
-"""
 from langchain_core.messages import HumanMessage
 
 from app.api.schemas import ChatRequest, ChatResponse

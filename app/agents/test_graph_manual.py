@@ -1,14 +1,3 @@
-"""
-Smoke test: runs the graph with a HAND-BUILT draft (simulating what the LLM
-extraction step will eventually produce) against your real Postgres DB.
-No Groq API key needed for this — it's purely testing that resolve_hcp and
-log_interaction work correctly wired together.
-
-Run with:  python -m app.agents.test_graph_manual
-
-Expects your DB to already have the seeded data from `python -m app.core.seed`
-(specifically "Dr. Anitha Sharma" and mock rep id=1).
-"""
 import asyncio
 
 from app.agents.graph import build_agent_graph

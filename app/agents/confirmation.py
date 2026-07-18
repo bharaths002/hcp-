@@ -1,17 +1,4 @@
-"""
-Runs right after resolve_hcp. Decides one of two things:
-  1. Something required is still missing (HCP unresolved/ambiguous,
-     interaction_type, or interaction_datetime) -> ask a clarifying question,
-     leave awaiting_confirmation False so the next turn goes back through
-     provide_info -> extract -> resolve_hcp -> here again.
-  2. Everything required is present -> show a plain-language summary and set
-     awaiting_confirmation True, so next turn's classify_intent can treat a
-     "yes" as `confirm` rather than more info.
 
-Deliberately NOT calling log_interaction here — logging only happens after
-an explicit rep confirmation (see graph.py's routing), so the agent never
-persists on a guess.
-"""
 from langchain_core.messages import AIMessage
 
 from app.agents.state import AgentState

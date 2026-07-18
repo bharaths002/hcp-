@@ -1,20 +1,4 @@
-"""
-Classifies what the rep's latest message is trying to do, so the graph can
-route to the right branch. This runs on EVERY turn (every HTTP request in
-the eventual API), using the checkpointer-restored state to know context
-like "were we waiting on a yes/no?" or "is there already a logged
-interaction this session?".
 
-Intents:
-- "provide_info": rep is giving/continuing interaction details (default
-  when building up a draft — most messages during initial logging).
-- "confirm": rep is approving a summary we showed them ("yes", "looks
-  good", "correct").
-- "edit_request": rep wants to change something on an ALREADY-LOGGED
-  interaction ("actually change the sentiment to positive").
-- "cancel": rep wants to abandon the current in-progress draft.
-- "other": small talk, unrelated question — no state-changing action taken.
-"""
 import json
 import re
 
@@ -66,20 +50,13 @@ async def classify_intent_node(state: AgentState) -> dict:
         if any(word in normalized for word in NEGATIVE_WORDS) and len(normalized) < 40:
             return {"intent": "cancel"}
 
-    # We just asked a clarifying question (missing HCP/type/datetime) — almost
-    # any reply here is an attempt to answer it, even a bare word like "today"
-    # or a date. These are too short/ambiguous for the LLM to reliably read as
-    # provide_info out of context, so skip the LLM and assume that's what it
-    # is, unless it's clearly a cancel.
+
     elif state.get("awaiting_clarification"):
         if any(word in normalized for word in NEGATIVE_WORDS) and len(normalized) < 40:
             return {"intent": "cancel"}
         return {"intent": "provide_info"}
 
-    # Once something is already logged this session (and we're not mid-way
-    # through confirming a fresh draft), a "change X" style message almost
-    # always means "edit the thing I just logged" — the LLM was not
-    # reliably picking this rule out of the prompt on its own.
+
     elif state.get("interaction_id") is not None:
         if any(word in normalized for word in EDIT_TRIGGER_WORDS):
             return {"intent": "edit_request"}
@@ -95,9 +72,7 @@ async def classify_intent_node(state: AgentState) -> dict:
             SystemMessage(content=system_prompt),
             HumanMessage(content=rep_text),
         ])
-        # gemma2-9b-it doesn't always return PURE JSON despite instructions —
-        # pull out the first {...} substring rather than requiring the whole
-        # response to be valid JSON on its own.
+
         match = re.search(r"\{[^{}]*\}", response.content)
         if not match:
             raise ValueError(f"No JSON object found in response: {response.content!r}")

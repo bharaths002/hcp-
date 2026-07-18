@@ -1,9 +1,3 @@
-"""
-Request/response models for the FastAPI layer. Kept separate from the
-SQLAlchemy models (app/models/) and the LLM-extraction schema
-(app/agents/schemas.py) — this is the third and final schema layer, the one
-that defines the actual HTTP contract the frontend codes against.
-"""
 from pydantic import BaseModel
 
 

@@ -1,20 +1,4 @@
-"""
-Full multi-turn conversational graph for HCP interaction logging.
 
-Turn flow (each HTTP request = one graph invocation, resumed via the
-Postgres checkpointer using a per-conversation thread_id):
-
-    classify_intent
-        |-- provide_info --> extract_interaction -> resolve_hcp -> ask_or_confirm --> END
-        |-- confirm       --> log_interaction -> suggest_followups --> END
-        |-- edit_request  --> edit_flow --> END
-        |-- cancel        --> cancel_node --> END
-        `-- other         --> other_node --> END
-
-"confirm" only actually logs if awaiting_confirmation was True going into
-this turn (checked inside route_after_classify) — otherwise there's nothing
-to confirm, and it's routed to other_node instead of guessing.
-"""
 from app.agents.classify import classify_intent_node
 from app.agents.confirmation import ask_or_confirm_node
 from app.agents.extraction import extract_interaction_node
@@ -62,9 +46,7 @@ async def log_interaction_node(state: AgentState) -> dict:
     existing_id = state.get("interaction_id")
 
     if existing_id:
-        # Already logged once this session — a further "confirm" here means
-        # the rep refined the draft afterward (added a material, a follow-up,
-        # etc.), so patch that SAME record instead of creating a duplicate row.
+
         result = await edit_interaction.ainvoke({
             "interaction_id": existing_id,
             "interaction_type": draft.get("interaction_type"),

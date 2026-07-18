@@ -6,8 +6,8 @@ class Settings(BaseSettings):
 
     # --- Database ---
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/hcp_crm"
-    SYNC_DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/hcp_crm"  # used by Alembic only
-    CHECKPOINTER_DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/hcp_crm"   # psycopg v3, no dialect suffix
+    SYNC_DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/hcp_crm"  
+    CHECKPOINTER_DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/hcp_crm"  
 
     # --- Groq LLM ---
     GROQ_API_KEY: str = ""
