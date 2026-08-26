@@ -2,7 +2,7 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy import DateTime, ForeignKey,Text, func
 from sqlalchemy.dialects.postgresql import ENUM, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -46,7 +46,13 @@ class Interaction(Base):
     rep_id: Mapped[int] = mapped_column(ForeignKey("reps.id", ondelete="RESTRICT"), nullable=False, index=True)
 
     interaction_type: Mapped[InteractionType] = mapped_column(
-        ENUM(InteractionType, name="interaction_type_enum", create_type=True), nullable=False
+        ENUM(
+            InteractionType,
+            name="interaction_type_enum",
+            create_type=True,
+            values_callable=lambda enum_cls: [e.value for e in enum_cls],
+        ),
+        nullable=False,
     )
     interaction_datetime: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -61,7 +67,13 @@ class Interaction(Base):
     samples_distributed: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
 
     sentiment: Mapped[Sentiment | None] = mapped_column(
-        ENUM(Sentiment, name="sentiment_enum", create_type=True), nullable=True
+        ENUM(
+            Sentiment,
+            name="sentiment_enum",
+            create_type=True,
+            values_callable=lambda enum_cls: [e.value for e in enum_cls],
+        ),
+        nullable=True,
     )
 
     outcomes: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -74,7 +86,14 @@ class Interaction(Base):
 
     # Was this logged via the structured form or the chat/voice assistant?
     source: Mapped[LogSource] = mapped_column(
-        ENUM(LogSource, name="log_source_enum", create_type=True), nullable=False, default=LogSource.FORM
+        ENUM(
+            LogSource,
+            name="log_source_enum",
+            create_type=True,
+            values_callable=lambda enum_cls: [e.value for e in enum_cls],
+        ),
+        nullable=False,
+        default=LogSource.FORM,
     )
     # Raw chat transcript / voice-note transcript, kept for traceability when source == CHAT.
     raw_chat_transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
